@@ -25,6 +25,11 @@ public class ShoppingOrderController {
         return ResponseEntity.ok(orderService.insertShoppingOrder(orderDto));
     }
 
+    @PostMapping("/place-order")
+    public ResponseEntity<ResponseStatusDto> placeOrder(@RequestBody ShoppingOrderDto orderDto) {
+        return ResponseEntity.ok(orderService.placeOrder(orderDto));
+    }
+
     @PostMapping("/upsert")
     public ResponseEntity<ResponseStatusDto> upsertShoppingOrder(@RequestBody ShoppingOrderDto orderDto) {
         return ResponseEntity.ok(orderService.upsertShoppingOrder(orderDto));

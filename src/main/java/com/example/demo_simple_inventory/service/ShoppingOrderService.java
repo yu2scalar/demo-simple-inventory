@@ -1,11 +1,13 @@
 package com.example.demo_simple_inventory.service;
 
+import com.example.demo_simple_inventory.model.InventoryProduct;
 import com.example.demo_simple_inventory.model.ShoppingOrder;
 import com.example.demo_simple_inventory.dto.ShoppingOrderDto;
 import com.example.demo_simple_inventory.dto.ResponseStatusDto;
 import com.example.demo_simple_inventory.dto.SqlCommandDto;
 import com.example.demo_simple_inventory.exception.CustomException;
 import com.example.demo_simple_inventory.mapper.ShoppingOrderMapper;
+import com.example.demo_simple_inventory.repository.InventoryProductRepository;
 import com.example.demo_simple_inventory.repository.ShoppingOrderRepository;
 import com.example.demo_simple_inventory.util.ExecuteSqlUtil;
 import com.scalar.db.api.DistributedTransaction;
@@ -30,6 +32,10 @@ public class ShoppingOrderService {
 
     @Autowired
     ShoppingOrderRepository orderRepository;
+
+    @Autowired
+    InventoryProductRepository productRepository;
+
 
     public ShoppingOrderService(DistributedTransactionManager manager, SqlSessionFactory sqlSessionFactory) throws InstantiationException, IllegalAccessException {
         this.manager = manager;
@@ -75,6 +81,40 @@ public class ShoppingOrderService {
                trimmedCommand.startsWith("UPDATE") || 
                trimmedCommand.startsWith("DELETE");
     }
+
+    // Place Order
+    public ResponseStatusDto placeOrder(ShoppingOrderDto orderDto) throws CustomException {
+        DistributedTransaction transaction = null;
+        try {
+            ShoppingOrder order = ShoppingOrderMapper.mapToShoppingOrder(orderDto);
+            InventoryProduct product = InventoryProduct.builder()
+                    .id(orderDto.getProductId())
+                    .build();
+
+            transaction = manager.start();
+
+            // Get Inventory Info
+            product = productRepository.getInventoryProduct(transaction, product);
+
+            // Check Stock
+            if(product.getStock() < order.getOrderQty()){
+                throw new RuntimeException("We are out of stock.");
+            }
+
+            // Set new stock value
+            product.setStock(product.getStock() - order.getOrderQty());
+            productRepository.updateInventoryProduct(transaction, product);
+
+            // Insert Order
+            order = orderRepository.insertShoppingOrder(transaction, order);
+            transaction.commit();
+            return ResponseStatusDto.builder().code(0).message("").build();
+        } catch (Exception e) {
+            handleTransactionException(e, transaction);
+            throw new CustomException(e, determineErrorCode(e));
+        }
+    }
+
 
     // Create Record
     public ResponseStatusDto insertShoppingOrder(ShoppingOrderDto orderDto) throws CustomException {
