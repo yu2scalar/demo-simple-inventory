@@ -38,9 +38,26 @@ public class InventoryProductController {
         return ResponseEntity.ok(productService.getInventoryProduct(productDto));
     }
 
+    @GetMapping("/tx/{id}")
+    public ResponseEntity<InventoryProductDto> getInventoryProductTx(
+            @PathVariable("id") Integer id,
+            @RequestHeader("X-Transaction-ID") String transactionId) {
+        InventoryProductDto productDto = InventoryProductDto.builder()
+                .id(id)
+                .build();
+        return ResponseEntity.ok(productService.getInventoryProductWithTx(productDto, transactionId));
+    }
+
     @PutMapping
     public ResponseEntity<ResponseStatusDto> updateInventoryProduct(@RequestBody InventoryProductDto productDto) {
         return ResponseEntity.ok(productService.updateInventoryProduct(productDto));
+    }
+
+    @PutMapping("/tx")
+    public ResponseEntity<ResponseStatusDto> updateInventoryProductTx(
+            @RequestBody InventoryProductDto productDto,
+            @RequestHeader("X-Transaction-ID") String transactionId) {
+        return ResponseEntity.ok(productService.updateInventoryProductWithTx(productDto, transactionId));
     }
 
     @DeleteMapping("/{id}")

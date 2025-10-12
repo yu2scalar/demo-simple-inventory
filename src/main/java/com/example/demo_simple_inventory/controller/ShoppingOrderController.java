@@ -25,6 +25,13 @@ public class ShoppingOrderController {
         return ResponseEntity.ok(orderService.insertShoppingOrder(orderDto));
     }
 
+    @PostMapping("/tx")
+    public ResponseEntity<ResponseStatusDto> insertShoppingOrderTx(
+            @RequestBody ShoppingOrderDto orderDto,
+            @RequestHeader("X-Transaction-ID") String transactionId) {
+        return ResponseEntity.ok(orderService.insertShoppingOrderWithTx(orderDto, transactionId));
+    }
+
     @PostMapping("/place-order")
     public ResponseEntity<ResponseStatusDto> placeOrder(@RequestBody ShoppingOrderDto orderDto) {
         return ResponseEntity.ok(orderService.placeOrder(orderDto));

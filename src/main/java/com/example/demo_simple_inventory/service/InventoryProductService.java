@@ -106,6 +106,20 @@ public class InventoryProductService {
         }
     }
 
+    // Retrieve Record with TxID
+    public InventoryProductDto getInventoryProductWithTx(InventoryProductDto productDto, String transactionId) throws CustomException {
+        DistributedTransaction transaction = null;
+        try {
+            InventoryProduct product = InventoryProductMapper.mapToInventoryProduct(productDto);
+            transaction = manager.resume(transactionId);
+            product = productRepository.getInventoryProduct(transaction, product);
+            return InventoryProductMapper.mapToInventoryProductDto(product);
+        } catch (Exception e) {
+            handleTransactionException(e, transaction);
+            throw new CustomException(e, determineErrorCode(e));
+        }
+    }
+
     // Retrieve Record
     public InventoryProductDto getInventoryProduct(InventoryProductDto productDto) throws CustomException {
         DistributedTransaction transaction = null;
@@ -129,6 +143,21 @@ public class InventoryProductService {
             transaction = manager.start();
             product = productRepository.updateInventoryProduct(transaction, product);
             transaction.commit();
+            return ResponseStatusDto.builder().code(0).message("").build();
+        } catch (Exception e) {
+            handleTransactionException(e, transaction);
+            throw new CustomException(e, determineErrorCode(e));
+        }
+    }
+
+
+    // Update Record with TxID
+    public ResponseStatusDto updateInventoryProductWithTx(InventoryProductDto productDto, String transactionId) throws CustomException {
+        DistributedTransaction transaction = null;
+        try {
+            InventoryProduct product = InventoryProductMapper.mapToInventoryProduct(productDto);
+            transaction = manager.resume(transactionId);
+            product = productRepository.updateInventoryProduct(transaction, product);
             return ResponseStatusDto.builder().code(0).message("").build();
         } catch (Exception e) {
             handleTransactionException(e, transaction);

@@ -115,7 +115,6 @@ public class ShoppingOrderService {
         }
     }
 
-
     // Create Record
     public ResponseStatusDto insertShoppingOrder(ShoppingOrderDto orderDto) throws CustomException {
         DistributedTransaction transaction = null;
@@ -124,6 +123,20 @@ public class ShoppingOrderService {
             transaction = manager.start();
             order = orderRepository.insertShoppingOrder(transaction, order);
             transaction.commit();
+            return ResponseStatusDto.builder().code(0).message("").build();
+        } catch (Exception e) {
+            handleTransactionException(e, transaction);
+            throw new CustomException(e, determineErrorCode(e));
+        }
+    }
+
+    // Create Record with TxID
+    public ResponseStatusDto insertShoppingOrderWithTx(ShoppingOrderDto orderDto, String transactionId) throws CustomException {
+        DistributedTransaction transaction = null;
+        try {
+            ShoppingOrder order = ShoppingOrderMapper.mapToShoppingOrder(orderDto);
+            transaction = manager.resume(transactionId);
+            order = orderRepository.insertShoppingOrder(transaction, order);
             return ResponseStatusDto.builder().code(0).message("").build();
         } catch (Exception e) {
             handleTransactionException(e, transaction);
